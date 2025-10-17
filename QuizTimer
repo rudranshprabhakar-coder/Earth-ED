@@ -1,0 +1,38 @@
+import React, { useState, useEffect } from 'react';
+import { Clock } from 'lucide-react';
+
+export default function QuizTimer({ initialTime, onTimeUp, setRemainingTime }) {
+  const [time, setTime] = useState(initialTime);
+
+  useEffect(() => {
+    if (time <= 0) {
+      onTimeUp();
+      return;
+    }
+
+    const timerId = setInterval(() => {
+      setTime(prevTime => {
+        const newTime = prevTime - 1;
+        setRemainingTime(newTime);
+        return newTime;
+      });
+    }, 1000);
+
+    return () => clearInterval(timerId);
+  }, [time, onTimeUp, setRemainingTime]);
+
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const timeColor = time < 60 ? 'text-red-500' : 'text-gray-700';
+
+  return (
+    <div className={`flex items-center font-semibold text-lg p-2 px-4 rounded-full bg-white border ${time < 60 ? 'border-red-300' : 'border-gray-200'}`}>
+      <Clock className={`w-5 h-5 mr-2 ${timeColor}`} />
+      <span className={timeColor}>{formatTime(time)}</span>
+    </div>
+  );
+}

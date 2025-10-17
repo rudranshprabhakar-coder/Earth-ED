@@ -1,0 +1,77 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { motion, AnimatePresence } from 'framer-motion';
+
+export default function QuizQuestion({ question, selectedAnswer, onAnswerSelect, onNext, isLastQuestion }) {
+  const [showFeedback, setShowFeedback] = useState(false);
+  
+  useEffect(() => {
+    setShowFeedback(false);
+  }, [question]);
+
+  const handleSelect = (option) => {
+    if (showFeedback) return;
+    onAnswerSelect(question.id, option);
+    setShowFeedback(true);
+  };
+
+  const getButtonClass = (option) => {
+    if (!showFeedback) {
+      return selectedAnswer === option 
+        ? 'bg-blue-500 text-white' 
+        : 'bg-white hover:bg-gray-100';
+    }
+    if (option === question.correct_answer) {
+      return 'bg-green-500 text-white';
+    }
+    if (option === selectedAnswer) {
+      return 'bg-red-500 text-white';
+    }
+    return 'bg-gray-200 text-gray-500';
+  };
+
+  return (
+    <Card className="max-w-3xl w-full mx-auto nature-shadow">
+      <CardHeader>
+        <CardTitle className="text-2xl text-gray-800 leading-relaxed">{question.question_text}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          {question.options.map((option, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, delay: 0.1 * index }}
+            >
+              <Button
+                onClick={() => handleSelect(option)}
+                className={`w-full h-auto py-4 text-left justify-start text-base whitespace-normal transition-all duration-300 ${getButtonClass(option)}`}
+                variant="outline"
+              >
+                <span className="font-bold mr-3">{String.fromCharCode(65 + index)}.</span>
+                {option}
+              </Button>
+            </motion.div>
+          ))}
+        </div>
+        
+        <AnimatePresence>
+          {showFeedback && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="text-center"
+            >
+              <Button onClick={onNext} size="lg" className="w-full md:w-auto earth-gradient text-white">
+                {isLastQuestion ? 'Finish Quiz' : 'Next Question'}
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </CardContent>
+    </Card>
+  );
+}

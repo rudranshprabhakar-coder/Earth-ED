@@ -1,0 +1,49 @@
+{
+  "name": "Lesson",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "gardening",
+        "littering",
+        "recycling",
+        "conservation"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string"
+    },
+    "video_url": {
+      "type": "string"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "URL for the lesson's feature image."
+    },
+    "duration": {
+      "type": "string"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "default": "beginner"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "description",
+    "content"
+  ]
+}

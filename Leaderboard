@@ -1,0 +1,139 @@
+
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Lesson } from "@/entities/Lesson";
+import { User } from "@/entities/User";
+import { createPageUrl } from "@/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, CheckCircle, Clock } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function LessonDetail() {
+  const [lesson, setLesson] = useState(null);
+  const [user, setUser] = useState(null);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [isCompleting, setIsCompleting] = useState(false);
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const lessonId = urlParams.get('id');
+    if (lessonId) {
+      loadData(lessonId);
+    }
+  }, []);
+
+  const loadData = async (lessonId) => {
+    try {
+      const [lessonData, userData] = await Promise.all([
+        Lesson.get(lessonId),
+        User.me().catch(() => null)
+      ]);
+      setLesson(lessonData);
+      setUser(userData);
+      if (userData && lessonData) {
+        setIsCompleted(userData.lessons_completed?.includes(lessonData.id));
+      }
+    } catch (error) {
+      console.error("Error loading data:", error);
+    }
+    setLoading(false);
+  };
+  
+  const handleMarkAsComplete = async () => {
+    if (!user || !lesson || isCompleted) return;
+    setIsCompleting(true);
+    try {
+      const updatedLessons = [...(user.lessons_completed || []), lesson.id];
+      const newPoints = (user.points || 0) + 5; // Award 5 points for completing a lesson
+      await User.updateMyUserData({ 
+        lessons_completed: updatedLessons,
+        points: newPoints
+      });
+      setIsCompleted(true);
+      setUser(prev => ({...prev, lessons_completed: updatedLessons, points: newPoints }));
+    } catch (error) {
+      console.error("Failed to mark as complete", error);
+    }
+    setIsCompleting(false);
+  };
+
+  if (loading) return <div>Loading...</div>;
+  if (!lesson) return <div>Lesson not found.</div>;
+
+  return (
+    <div className="min-h-screen p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-6">
+          <Link to={createPageUrl("Lessons")}>
+            <Button variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Lessons
+            </Button>
+          </Link>
+        </div>
+
+        <Card className="nature-shadow">
+          <CardHeader className="p-8">
+            <Badge className="w-fit mb-4 capitalize">{lesson.category.replace('_', ' ')}</Badge>
+            <CardTitle className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+              {lesson.title}
+            </CardTitle>
+            <div className="flex items-center gap-4 mt-4 text-gray-500">
+              <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> {lesson.duration}</div>
+              <div className="flex items-center gap-2 capitalize"><Badge variant="secondary">{lesson.difficulty}</Badge></div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-8">
+            {lesson.image_url && (
+              <motion.div 
+                className="mb-8 aspect-video rounded-xl overflow-hidden shadow-lg"
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                whileHover={{ scale: 1.02 }}
+              >
+                <img 
+                  src={lesson.image_url} 
+                  alt={lesson.title} 
+                  className="w-full h-full object-cover" 
+                />
+              </motion.div>
+            )}
+            
+            <p className="text-lg text-gray-700 mb-8">{lesson.description}</p>
+            
+            <div className="prose max-w-none text-gray-800 leading-loose">
+              {lesson.content}
+            </div>
+            
+            <div className="mt-12 text-center">
+              {user && (
+                isCompleted ? (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="flex items-center justify-center gap-2 text-lg font-semibold text-green-600 p-4 bg-green-50 rounded-lg"
+                  >
+                    <CheckCircle className="w-6 h-6" />
+                    <span>Lesson Completed! (+5 Points)</span>
+                  </motion.div>
+                ) : (
+                  <Button
+                    size="lg"
+                    onClick={handleMarkAsComplete}
+                    disabled={isCompleting}
+                    className="earth-gradient text-white"
+                  >
+                    {isCompleting ? 'Saving...' : 'Mark as Complete'}
+                  </Button>
+                )
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

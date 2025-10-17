@@ -1,0 +1,60 @@
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Clock, HelpCircle, Star, Award, AlertTriangle, LogIn } from 'lucide-react';
+
+export default function QuizStartScreen({ onStart, loading, isLoggedIn, totalQuestions, durationMinutes }) {
+  return (
+    <Card className="max-w-2xl w-full mx-auto nature-shadow">
+      <CardHeader className="text-center p-8">
+        <div className="w-16 h-16 mx-auto mb-6 bg-gradient-to-r from-green-400 to-blue-400 rounded-full flex items-center justify-center">
+          <Award className="w-8 h-8 text-white" />
+        </div>
+        <CardTitle className="text-3xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+          Environmental Knowledge Quiz
+        </CardTitle>
+        <CardDescription className="text-lg text-gray-600 mt-2">
+          Test your eco-awareness and climb the leaderboard!
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-8">
+        <div className="grid md:grid-cols-3 gap-6 text-center mb-8">
+          <div className="p-4 bg-green-50 rounded-lg">
+            <HelpCircle className="w-8 h-8 mx-auto mb-2 text-green-600" />
+            <p className="font-bold">{totalQuestions} Questions</p>
+            <p className="text-sm text-gray-500">Multiple choice</p>
+          </div>
+          <div className="p-4 bg-blue-50 rounded-lg">
+            <Clock className="w-8 h-8 mx-auto mb-2 text-blue-600" />
+            <p className="font-bold">{durationMinutes} Minute Timer</p>
+            <p className="text-sm text-gray-500">Think fast!</p>
+          </div>
+          <div className="p-4 bg-yellow-50 rounded-lg">
+            <Star className="w-8 h-8 mx-auto mb-2 text-yellow-600" />
+            <p className="font-bold">Earn Points</p>
+            <p className="text-sm text-gray-500">10 points per answer</p>
+          </div>
+        </div>
+        
+        {!isLoggedIn && (
+          <div className="flex items-center p-4 mb-6 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700">
+            <AlertTriangle className="w-6 h-6 mr-3" />
+            <div>
+              <p className="font-bold">You are not logged in.</p>
+              <p className="text-sm">Your score will not be saved to the leaderboard. Log in to compete!</p>
+            </div>
+          </div>
+        )}
+
+        <Button 
+          onClick={onStart} 
+          disabled={loading}
+          size="lg"
+          className="w-full earth-gradient text-white text-lg font-bold py-6 hover:scale-105 transition-transform"
+        >
+          {loading ? "Preparing Quiz..." : "Start Quiz Now"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

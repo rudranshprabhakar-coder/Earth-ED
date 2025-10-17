@@ -1,0 +1,226 @@
+
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Lesson } from "@/entities/Lesson";
+import { User } from "@/entities/User";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Sprout, 
+  Trash2, 
+  Recycle, 
+  Droplets, 
+  CheckCircle2, // Play icon removed
+  Clock,
+  ArrowRight
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const categoryConfig = {
+  gardening: { 
+    icon: Sprout, 
+    title: "Gardening", 
+    color: "from-green-400 to-emerald-500",
+    bgColor: "bg-green-50"
+  },
+  littering: { 
+    icon: Trash2, 
+    title: "Avoiding Littering", 
+    color: "from-red-400 to-orange-500",
+    bgColor: "bg-red-50"
+  },
+  recycling: { 
+    icon: Recycle, 
+    title: "Recycling", 
+    color: "from-blue-400 to-cyan-500",
+    bgColor: "bg-blue-50"
+  },
+  conservation: { 
+    icon: Droplets, 
+    title: "Conserving Water & Energy", 
+    color: "from-cyan-400 to-teal-500",
+    bgColor: "bg-cyan-50"
+  }
+};
+
+export default function Lessons() {
+  const [lessons, setLessons] = useState([]);
+  const [user, setUser] = useState(null);
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const [lessonsData, userData] = await Promise.all([
+        Lesson.list(),
+        User.me().catch(() => null)
+      ]);
+      setLessons(lessonsData);
+      setUser(userData);
+    } catch (error) {
+      console.error("Error loading data:", error);
+    }
+    setLoading(false);
+  };
+
+  const filteredLessons = activeCategory === "all" 
+    ? lessons 
+    : lessons.filter(lesson => lesson.category === activeCategory);
+
+  const getDifficultyColor = (difficulty) => {
+    switch (difficulty) {
+      case "beginner": return "bg-green-100 text-green-800";
+      case "intermediate": return "bg-yellow-100 text-yellow-800";  
+      case "advanced": return "bg-red-100 text-red-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const isLessonCompleted = (lessonId) => {
+    return user?.lessons_completed?.includes(lessonId) || false;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 mx-auto mb-4 animate-spin rounded-full border-4 border-green-300 border-t-green-600" />
+          <p className="text-gray-600">Loading lessons...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen py-8 px-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-12"
+        >
+          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-4">
+            Environmental Lessons
+          </h1>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Explore interactive lessons with animated images and comprehensive content
+          </p>
+        </motion.div>
+
+        {/* Category Tabs */}
+        <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-full mb-8">
+          <TabsList className="grid w-full grid-cols-5 max-w-2xl mx-auto h-auto p-1">
+            <TabsTrigger value="all" className="py-3">All Topics</TabsTrigger>
+            {Object.entries(categoryConfig).map(([key, config]) => (
+              <TabsTrigger key={key} value={key} className="py-3 flex items-center gap-2">
+                <config.icon className="w-4 h-4" />
+                <span className="hidden sm:inline">{config.title.split(' ')[0]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {/* Lessons Grid */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.2 }}
+          className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8"
+        >
+          {filteredLessons.map((lesson, index) => {
+            const categoryInfo = categoryConfig[lesson.category]; // Kept for potential future use or if lesson.category is required elsewhere
+            const isCompleted = isLessonCompleted(lesson.id);
+            
+            return (
+              <motion.div
+                key={lesson.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 * index }}
+                className="group"
+              >
+                <Link to={createPageUrl(`LessonDetail?id=${lesson.id}`)}>
+                  <Card className="h-full border-0 nature-shadow hover:shadow-2xl transition-all duration-500 group-hover:scale-[1.02] overflow-hidden flex flex-col">
+                    <div className="relative">
+                      <img src={lesson.image_url} alt={lesson.title} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                      {isCompleted && (
+                          <div className="absolute top-2 right-2 bg-green-500 text-white p-1.5 rounded-full z-10">
+                            <CheckCircle2 className="w-4 h-4" />
+                          </div>
+                      )}
+                      <div className="absolute bottom-2 left-4 z-10">
+                        <Badge className="capitalize bg-white/20 text-white backdrop-blur-sm border-0">
+                          {lesson.category?.replace('_', ' ')}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <CardHeader className="pb-4">
+                      <CardTitle className="text-lg font-bold text-gray-900 group-hover:text-green-600 transition-colors">
+                        {lesson.title}
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="flex-grow flex flex-col">
+                      <p className="text-gray-600 mb-4 line-clamp-2 flex-grow">{lesson.description}</p>
+                      
+                      <div className="flex items-center justify-between mt-auto">
+                        <div className="flex items-center gap-4">
+                          {lesson.duration && (
+                            <div className="flex items-center gap-1 text-sm text-gray-500">
+                              <Clock className="w-4 h-4" />
+                              <span>{lesson.duration}</span>
+                            </div>
+                          )}
+                          <Badge className={getDifficultyColor(lesson.difficulty)}>
+                            {lesson.difficulty || 'Beginner'}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center text-green-600 group-hover:text-green-700">
+                          <span className="font-semibold mr-2">
+                            {isCompleted ? 'Review' : 'Start'}
+                          </span>
+                          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+
+        {/* Empty State */}
+        {filteredLessons.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-center py-16"
+          >
+            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+              <Sprout className="w-12 h-12 text-gray-400" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">No lessons found</h3>
+            <p className="text-gray-600">
+              {activeCategory === "all" 
+                ? "Lessons will appear here once they're added" 
+                : `No lessons available in the ${categoryConfig[activeCategory]?.title} category yet`
+              }
+            </p>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}

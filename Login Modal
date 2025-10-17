@@ -1,0 +1,180 @@
+import React, { useState } from "react";
+import { User } from "@/entities/User";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraduationCap, Users, Shield, Leaf } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+export default function LoginModal({ isOpen, onClose, onLoginSuccess }) {
+  const [credentials, setCredentials] = useState({ username: "", password: "" });
+  const [selectedRole, setSelectedRole] = useState("student");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const roleConfig = {
+    student: {
+      icon: GraduationCap,
+      title: "Student Login",
+      description: "Access lessons, take quizzes, and earn badges",
+      color: "from-green-500 to-emerald-500"
+    },
+    teacher: {
+      icon: Users,
+      title: "Teacher Login", 
+      description: "Monitor student progress and create content",
+      color: "from-blue-500 to-cyan-500"
+    },
+    admin: {
+      icon: Shield,
+      title: "Admin Login",
+      description: "Manage the platform and user accounts",
+      color: "from-purple-500 to-indigo-500"
+    }
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    // Simple validation - username and password should both be "student"
+    if (credentials.username === "student" && credentials.password === "student") {
+      try {
+        // Get or create user
+        let user;
+        try {
+          user = await User.me();
+        } catch {
+          // User not logged in, use Google login
+          await User.login();
+          return;
+        }
+
+        // Update user role if needed
+        if (user.role !== selectedRole) {
+          await User.updateMyUserData({ role: selectedRole });
+        }
+
+        onLoginSuccess();
+      } catch (error) {
+        setError("Login failed. Please try again.");
+      }
+    } else {
+      setError("Invalid credentials. Use username: 'student', password: 'student'");
+    }
+    setLoading(false);
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    try {
+      await User.loginWithRedirect(window.location.href);
+    } catch (error) {
+      setError("Google login failed. Please try again.");
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md bg-white/95 backdrop-blur-md">
+        <DialogHeader className="text-center">
+          <div className="mx-auto w-16 h-16 bg-gradient-to-r from-green-400 to-blue-400 rounded-full flex items-center justify-center mb-4">
+            <Leaf className="w-8 h-8 text-white" />
+          </div>
+          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+            Welcome to EarthED
+          </DialogTitle>
+        </DialogHeader>
+
+        <Tabs value={selectedRole} onValueChange={setSelectedRole} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
+            {Object.entries(roleConfig).map(([role, config]) => (
+              <TabsTrigger key={role} value={role} className="flex items-center gap-2">
+                <config.icon className="w-4 h-4" />
+                <span className="hidden sm:inline">{role}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {Object.entries(roleConfig).map(([role, config]) => (
+            <TabsContent key={role} value={role}>
+              <div className={`p-6 rounded-xl bg-gradient-to-r ${config.color} bg-opacity-10 border border-opacity-20 mb-6`}>
+                <div className="flex items-center gap-3 mb-2">
+                  <config.icon className="w-6 h-6 text-gray-700" />
+                  <h3 className="font-bold text-lg">{config.title}</h3>
+                </div>
+                <p className="text-gray-600 text-sm">{config.description}</p>
+              </div>
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <Label htmlFor="username">Username</Label>
+                  <Input
+                    id="username"
+                    type="text"
+                    placeholder="Enter username"
+                    value={credentials.username}
+                    onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
+                    className="border-green-200 focus:border-green-400"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter password"
+                    value={credentials.password}
+                    onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
+                    className="border-green-200 focus:border-green-400"
+                  />
+                </div>
+
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="text-center text-sm text-gray-500 bg-blue-50 p-3 rounded-lg">
+                  <strong>Demo Login:</strong> Username: "student", Password: "student"
+                </div>
+
+                <Button 
+                  type="submit" 
+                  disabled={loading}
+                  className="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white"
+                >
+                  {loading ? "Signing in..." : "Sign In"}
+                </Button>
+
+                <div className="text-center">
+                  <span className="text-gray-500 text-sm">or</span>
+                </div>
+
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  className="w-full border-green-200 hover:border-green-400 hover:bg-green-50"
+                >
+                  Continue with Google
+                </Button>
+              </form>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}

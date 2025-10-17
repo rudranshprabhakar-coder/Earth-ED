@@ -1,0 +1,47 @@
+{
+    "name": "QuizAttempt",
+    "type": "object",
+    "properties": {
+      "user_email": {
+        "type": "string"
+      },
+      "user_name": {
+        "type": "string"
+      },
+      "score": {
+        "type": "number"
+      },
+      "total_questions": {
+        "type": "number"
+      },
+      "time_taken": {
+        "type": "number"
+      },
+      "answers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "selected_answer": {
+              "type": "string"
+            },
+            "correct_answer": {
+              "type": "string"
+            },
+            "is_correct": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "required": [
+      "user_email",
+      "user_name",
+      "score",
+      "total_questions"
+    ]
+  }
